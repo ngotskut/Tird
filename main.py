@@ -1,11 +1,12 @@
 import asyncio
 import aiohttp
 import re
+import html
 import logging
 import os
 from datetime import datetime
 from typing import Dict, List, Optional, Set
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, CopyTextButton
 from telegram.ext import Application, CommandHandler, ContextTypes
 from colorama import init, Fore, Style
 
@@ -401,33 +402,47 @@ def print_message_console(msg):
   └{'─'*56}┘
 """)
 
+MASK_TAG = "KOP"
+CHANNEL_URL = "https://t.me/otpngots"
+NUMBER_URL = "https://thirdwave.im"
+
+def extract_otp(text):
+    m = re.search(r"\b\d{3}[- ]\d{3}\b", text) or re.search(r"\b\d{4,8}\b", text)
+    return m.group(0).replace(" ", "-") if m else ""
+
+def sender_icon(msg):
+    name = f"{msg.get('sender_id', '')} {msg.get('sms', '')}".lower()
+    if "whatsapp" in name:
+        return "🟢"
+    if "telegram" in name:
+        return "✈️"
+    return "📩"
+
 def format_telegram_message(msg):
     number = msg.get("number", "")
     text = msg.get("sms", "")
-    received_at = msg.get("received_at", "")
-    try:
-        dt = datetime.fromisoformat(received_at.replace("Z", "+00:00"))
-        waktu = dt.strftime("%Y-%m-%d %H:%M:%S")
-    except:
-        waktu = received_at
-
+    digits = re.sub(r"\D", "", number)
+    masked = f"+{digits[:4]}•{MASK_TAG}•{digits[-4:]}" if len(digits) > 8 else f"+{digits}"
     country = get_country_from_msg(msg)
-    sender = detect_sender(text)
-    display_number = format_phone_number(number)
-    display_number = mask_number(display_number)
+    prefix = re.sub(r"\D", "", (msg.get("range_template") or "").split("X")[0]) or digits[:6]
+    sender = html.escape(str(msg.get("sender_id") or detect_sender(text)))
 
     message = (
-        f"🔥 ANNAS NOOB - OTP MASUK 🔥\n"
-        f"================================\n"
-        f"⏰ Waktu : {waktu}\n"
-        f"🌏 Negara : {country}\n"
-        f"📨 Pengirim : {sender}\n"
-        f"📞 Nomor : {display_number}\n"
-        f"✅ Status : SUCCESS / MASUK ✅\n"
-        f"================================\n"
-        f"💬 Pesan :\n{text[:200]}{'...' if len(text)>200 else ''}"
+        f"{country}  {sender} {sender_icon(msg)}\n"
+        f"<b>{html.escape(masked)}</b> ✱\n"
+        f"\n"
+        f"Prefix : <code>{html.escape(prefix)}</code>"
     )
-    return message
+
+    rows = []
+    otp = extract_otp(text)
+    if otp:
+        rows.append([InlineKeyboardButton(f"🔓 📋 {otp}", copy_text=CopyTextButton(text=otp), style="success")])
+    rows.append([
+        InlineKeyboardButton("🔔 Channel", url=CHANNEL_URL, style="primary"),
+        InlineKeyboardButton("📞 Number", url=NUMBER_URL, style="primary"),
+    ])
+    return message, InlineKeyboardMarkup(rows)
 
 async def delete_message_after_delay(app, chat_id, message_id, delay):
     await asyncio.sleep(delay)
@@ -478,17 +493,17 @@ async def poll_messages(app):
                     new_messages.sort(key=lambda x: x.get("received_at", ""))
                     for msg in new_messages:
                         print_message_console(msg)
-                        formatted = format_telegram_message(msg)
+                        formatted, markup = format_telegram_message(msg)
 
                         try:
-                            sent_msg = await app.bot.send_message(chat_id=GROUP_CHAT_ID, text=formatted)
+                            sent_msg = await app.bot.send_message(chat_id=GROUP_CHAT_ID, text=formatted, parse_mode="HTML", reply_markup=markup)
                             asyncio.create_task(delete_message_after_delay(app, GROUP_CHAT_ID, sent_msg.message_id, DELETE_AFTER_SECONDS))
                         except Exception as e:
                             logger.error(f"Send to group error: {e}")
 
                         for chat_id in list(subscribers):
                             try:
-                                await app.bot.send_message(chat_id=chat_id, text=formatted)
+                                await app.bot.send_message(chat_id=chat_id, text=formatted, parse_mode="HTML", reply_markup=markup)
                             except Exception as e:
                                 logger.error(f"Send error to {chat_id}: {e}")
 
