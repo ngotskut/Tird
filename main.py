@@ -15,7 +15,7 @@ BOT_TOKEN = os.environ["BOT_TOKEN"]
 API_KEY = os.environ["API_KEY"]
 BASE_URL = "https://thirdwave.im/api/v1/traffic"
 WEB_URL = "https://thirdwave.im"
-GROUP_CHAT_ID = "@otpngots"
+GROUP_CHAT_ID = "-1003986732668"
 ADMIN_ID = 1047760474
 DELETE_AFTER_SECONDS = 180
 
