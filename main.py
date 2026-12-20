@@ -11,10 +11,10 @@ from colorama import init, Fore, Style
 
 init(autoreset=True)
 
-BOT_TOKEN = "8962462839:AAHm-ORlzyu1GOR3u1IsM7hrJfsws_7OcAs"
-API_KEY = "tw_QT1fO3tPGrW0x0C3vpFldmhImbrLFVEcwkC-HEKEhL4"
-BASE_URL = "https://thirdwave.im"
-WEB_URL = "https://thirdwave.im/api/v1/traffic?api_key=tw_QT1fO3tPGrW0x0C3vpFldmhImbrLFVEcwkC-HEKEhL4&limit=20"
+BOT_TOKEN = os.environ["BOT_TOKEN"]
+API_KEY = os.environ["API_KEY"]
+BASE_URL = "https://thirdwave.im/api/v1/traffic"
+WEB_URL = "https://thirdwave.im"
 GROUP_CHAT_ID = "-1003986732668"
 ADMIN_ID = 1047760474
 DELETE_AFTER_SECONDS = 180
@@ -344,16 +344,12 @@ def get_country_from_msg(msg):
     number = msg.get('number', '')
     if not number:
         return "🌍"
-    for code, name in COUNTRY_CODES.items():
-        if number.startswith(code):
-            return name
-    match = re.match(r'\+(\d{1,4})', number)
-    if match:
-        code = "+" + match.group(1)
+    plus = number if number.startswith("+") else "+" + number
+    for n in range(4, 0, -1):
+        code = plus[:n + 1]
         if code in COUNTRY_CODES:
             return COUNTRY_CODES[code]
-        return f"🌍 +{match.group(1)}"
-    return f"🌍 {number[:4]}"
+    return f"🌍 {plus[:4]}"
 
 def detect_sender(text):
     lower = text.lower()
@@ -378,7 +374,7 @@ def detect_sender(text):
 
 def print_message_console(msg):
     number = msg.get("number", "")
-    text = msg.get("message", "")
+    text = msg.get("sms", "")
     received_at = msg.get("received_at", "")
     try:
         dt = datetime.fromisoformat(received_at.replace("Z", "+00:00"))
@@ -407,7 +403,7 @@ def print_message_console(msg):
 
 def format_telegram_message(msg):
     number = msg.get("number", "")
-    text = msg.get("message", "")
+    text = msg.get("sms", "")
     received_at = msg.get("received_at", "")
     try:
         dt = datetime.fromisoformat(received_at.replace("Z", "+00:00"))
@@ -441,20 +437,14 @@ async def delete_message_after_delay(app, chat_id, message_id, delay):
         logger.error(f"Delete error: {e}")
 
 async def fetch_messages():
-    headers = {
-        "Authorization": f"Bearer {API_KEY}",
-        "Accept": "application/json"
-    }
-    params = {
-        "per_page": 100,
-        "page": 1
-    }
+    headers = {"Accept": "application/json"}
+    params = {"api_key": API_KEY, "limit": 100}
     async with aiohttp.ClientSession() as session:
         try:
-            async with session.get(f"{BASE_URL}/messages", headers=headers, params=params) as resp:
+            async with session.get(BASE_URL, headers=headers, params=params) as resp:
                 if resp.status == 200:
                     data = await resp.json()
-                    return data.get("data", [])
+                    return data.get("items", [])
                 elif resp.status == 429:
                     retry_after = resp.headers.get("Retry-After", 60)
                     logger.warning(f"Rate limit exceeded, waiting {retry_after}s")
@@ -479,7 +469,7 @@ async def poll_messages(app):
             if messages:
                 new_messages = []
                 for msg in messages:
-                    msg_id = f"{msg.get('received_at', '')}|{msg.get('number', '')}|{msg.get('message', '')[:50]}"
+                    msg_id = f"{msg.get('received_at', '')}|{msg.get('number', '')}|{msg.get('sms', '')[:50]}"
                     if msg_id not in seen_messages:
                         seen_messages.add(msg_id)
                         new_messages.append(msg)
