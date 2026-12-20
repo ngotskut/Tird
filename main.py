@@ -13,7 +13,7 @@ init(autoreset=True)
 
 BOT_TOKEN = "8962462839:AAHm-ORlzyu1GOR3u1IsM7hrJfsws_7OcAs"
 API_KEY = "tw_QT1fO3tPGrW0x0C3vpFldmhImbrLFVEcwkC-HEKEhL4"
-BASE_URL = "https://thirdwave.im/api/v1/traffic"
+BASE_URL = "https://thirdwave.im"
 WEB_URL = "https://thirdwave.im/api/v1/traffic?api_key=tw_QT1fO3tPGrW0x0C3vpFldmhImbrLFVEcwkC-HEKEhL4&limit=20"
 GROUP_CHAT_ID = "-1003986732668"
 ADMIN_ID = 1047760474
