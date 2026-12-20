@@ -18,7 +18,7 @@ BASE_URL = "https://thirdwave.im/api/v1/traffic"
 WEB_URL = "https://thirdwave.im"
 GROUP_CHAT_ID = "-1003986732668"
 ADMIN_ID = 1047760474
-DELETE_AFTER_SECONDS = 180
+DELETE_AFTER_SECONDS = 24 * 60 * 60
 
 logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
