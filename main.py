@@ -403,8 +403,6 @@ def print_message_console(msg):
 """)
 
 MASK_TAG = "•••"
-CHANNEL_URL = "https://t.me/otpngots"
-NUMBER_URL = "https://thirdwave.im"
 
 def extract_otp(text):
     m = re.search(r"\b\d{3}[- ]\d{3}\b", text) or re.search(r"\b\d{4,8}\b", text)
@@ -428,8 +426,9 @@ def format_telegram_message(msg):
     sender = html.escape(str(msg.get("sender_id") or detect_sender(text)))
 
     message = (
-        f"{country}  {sender} {sender_icon(msg)}\n"
+        f"{country}\n"
         f"<b>{html.escape(masked)}</b> ✱\n"
+        f"{sender} {sender_icon(msg)}\n"
         f"\n"
         f"Prefix : <code>{html.escape(prefix)}</code>"
     )
@@ -437,11 +436,7 @@ def format_telegram_message(msg):
     rows = []
     otp = extract_otp(text)
     if otp:
-        rows.append([InlineKeyboardButton(f"🔓 📋 {otp}", copy_text=CopyTextButton(text=otp), style="success")])
-    rows.append([
-        InlineKeyboardButton("🔔 Channel", url=CHANNEL_URL, style="primary"),
-        InlineKeyboardButton("📞 Number", url=NUMBER_URL, style="primary"),
-    ])
+        rows.append([InlineKeyboardButton(f"🔓 {otp}", copy_text=CopyTextButton(text=otp), style="success")])
     return message, InlineKeyboardMarkup(rows)
 
 async def delete_message_after_delay(app, chat_id, message_id, delay):
