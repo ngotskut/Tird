@@ -11,12 +11,12 @@ from colorama import init, Fore, Style
 
 init(autoreset=True)
 
-BOT_TOKEN = "8746954078:AAFQjTlmPUIbd4epmBSq7jMe4ZaBJBHCL1s"
-API_KEY = ""
-BASE_URL = "https://augestel.com/api/v1/iprn"
-WEB_URL = "https://augestel.com/Switchfy/client/live-sms"
-GROUP_CHAT_ID = "@otpkinbk"
-ADMIN_ID = 1856410942
+BOT_TOKEN = "8962462839:AAHm-ORlzyu1GOR3u1IsM7hrJfsws_7OcAs"
+API_KEY = "tw_QT1fO3tPGrW0x0C3vpFldmhImbrLFVEcwkC-HEKEhL4"
+BASE_URL = "https://thirdwave.im/api/v1/traffic"
+WEB_URL = "https://thirdwave.im/api/v1/traffic?api_key=tw_QT1fO3tPGrW0x0C3vpFldmhImbrLFVEcwkC-HEKEhL4&limit=20"
+GROUP_CHAT_ID = "@otpngots"
+ADMIN_ID = 1047760474
 DELETE_AFTER_SECONDS = 180
 
 logging.basicConfig(
