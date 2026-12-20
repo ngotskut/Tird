@@ -402,7 +402,7 @@ def print_message_console(msg):
   └{'─'*56}┘
 """)
 
-MASK_TAG = "KOP"
+MASK_TAG = "•••"
 CHANNEL_URL = "https://t.me/otpngots"
 NUMBER_URL = "https://thirdwave.im"
 
@@ -422,7 +422,7 @@ def format_telegram_message(msg):
     number = msg.get("number", "")
     text = msg.get("sms", "")
     digits = re.sub(r"\D", "", number)
-    masked = f"+{digits[:4]}•{MASK_TAG}•{digits[-4:]}" if len(digits) > 8 else f"+{digits}"
+    masked = f"+{digits[:4]}{MASK_TAG}{digits[-4:]}" if len(digits) > 8 else f"+{digits}"
     country = get_country_from_msg(msg)
     prefix = re.sub(r"\D", "", (msg.get("range_template") or "").split("X")[0]) or digits[:6]
     sender = html.escape(str(msg.get("sender_id") or detect_sender(text)))
