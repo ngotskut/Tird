@@ -7,6 +7,7 @@ import os
 from datetime import datetime
 from typing import Dict, List, Optional, Set
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, CopyTextButton
+from telegram.error import RetryAfter
 from telegram.ext import Application, CommandHandler, ContextTypes
 from colorama import init, Fore, Style
 
@@ -470,11 +471,22 @@ async def fetch_messages():
 async def poll_messages(app):
     global seen_messages, message_cache, is_running
     consecutive_errors = 0
+    first_run = True
 
     while is_running:
         try:
             messages = await fetch_messages()
             consecutive_errors = 0
+
+            if first_run:
+                # Mark the API's existing backlog as seen so a restart does not re-post it
+                # (that burst hit Telegram flood control).
+                first_run = False
+                if messages:
+                    for msg in messages:
+                        seen_messages.add(f"{msg.get('received_at', '')}|{msg.get('number', '')}|{msg.get('sms', '')[:50]}")
+                await asyncio.sleep(12)
+                continue
 
             if messages:
                 new_messages = []
@@ -491,7 +503,11 @@ async def poll_messages(app):
                         formatted, markup = format_telegram_message(msg)
 
                         try:
-                            sent_msg = await app.bot.send_message(chat_id=GROUP_CHAT_ID, text=formatted, parse_mode="HTML", reply_markup=markup)
+                            try:
+                                sent_msg = await app.bot.send_message(chat_id=GROUP_CHAT_ID, text=formatted, parse_mode="HTML", reply_markup=markup)
+                            except RetryAfter as e:
+                                await asyncio.sleep(e.retry_after + 1)
+                                sent_msg = await app.bot.send_message(chat_id=GROUP_CHAT_ID, text=formatted, parse_mode="HTML", reply_markup=markup)
                             asyncio.create_task(delete_message_after_delay(app, GROUP_CHAT_ID, sent_msg.message_id, DELETE_AFTER_SECONDS))
                         except Exception as e:
                             logger.error(f"Send to group error: {e}")
